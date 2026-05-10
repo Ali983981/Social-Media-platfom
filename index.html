@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pixora</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --bg:#0a0a0f;--surface:#13131a;--surface2:#1c1c27;--surface3:#242433;
+    --accent:#c77dff;--accent2:#7b2fff;--pink:#ff6b9d;--gold:#ffd60a;
+    --text:#f0eeff;--text2:#a09cb8;--text3:#5c5875;
+    --border:#2a2840;--radius:16px;--font:'DM Sans',sans-serif;
+  }
+  body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden}
+  .app{display:grid;grid-template-columns:240px 1fr 300px;min-height:100vh;max-width:1200px;margin:0 auto}
+
+  /* Sidebar */
+  .sidebar{padding:32px 20px;border-right:1px solid var(--border);position:sticky;top:0;height:100vh;overflow-y:auto}
+  .logo{font-family:'Playfair Display',serif;font-size:26px;color:var(--accent);margin-bottom:40px;letter-spacing:-0.5px}
+  .logo span{color:var(--pink)}
+  .nav-item{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;cursor:pointer;transition:all 0.2s;margin-bottom:4px;font-size:15px;font-weight:500;color:var(--text2)}
+  .nav-item:hover,.nav-item.active{background:var(--surface2);color:var(--text)}
+  .nav-item.active{color:var(--accent)}
+  .nav-icon{width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:20px}
+  .new-post-btn{margin-top:20px;width:100%;padding:13px;background:linear-gradient(135deg,var(--accent2),var(--pink));border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:600;cursor:pointer;transition:opacity 0.2s;font-family:var(--font)}
+  .new-post-btn:hover{opacity:0.85}
+
+  /* Feed */
+  .feed{padding:24px 32px;max-width:620px;margin:0 auto;width:100%}
+  .stories{display:flex;gap:14px;margin-bottom:28px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+  .stories::-webkit-scrollbar{display:none}
+  .story{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;flex-shrink:0}
+  .story-ring{width:62px;height:62px;border-radius:50%;padding:2.5px;background:linear-gradient(135deg,var(--pink),var(--accent),var(--accent2));position:relative}
+  .story-ring.seen{background:var(--surface3)}
+  .story-avatar{width:100%;height:100%;border-radius:50%;background:var(--surface2);border:2.5px solid var(--bg);display:flex;align-items:center;justify-content:center;font-size:22px;overflow:hidden}
+  .story-label{font-size:11px;color:var(--text2);white-space:nowrap}
+  .add-story .story-ring{background:var(--surface2);border:1.5px dashed var(--border)}
+  .add-story .story-avatar{font-size:24px;color:var(--accent)}
+
+  /* Post Card */
+  .post{background:var(--surface);border-radius:var(--radius);overflow:hidden;margin-bottom:20px;border:1px solid var(--border)}
+  .post-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px}
+  .post-user{display:flex;align-items:center;gap:10px;cursor:pointer}
+  .avatar{width:40px;height:40px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:18px;border:1.5px solid var(--border);flex-shrink:0;overflow:hidden}
+  .avatar.sm{width:32px;height:32px;font-size:15px}
+  .avatar.lg{width:80px;height:80px;font-size:32px;border-width:2px}
+  .username{font-weight:600;font-size:14px}
+  .post-time{font-size:12px;color:var(--text3);margin-top:1px}
+  .follow-sm{font-size:12px;color:var(--accent);cursor:pointer;font-weight:600}
+  .post-image{width:100%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:60px;position:relative;overflow:hidden}
+  .post-image img{width:100%;height:100%;object-fit:cover}
+  .post-gradient{position:absolute;inset:0;background:linear-gradient(180deg,transparent 60%,rgba(10,10,15,0.7) 100%)}
+  .post-actions{padding:12px 16px 8px;display:flex;align-items:center;gap:16px}
+  .action-btn{background:none;border:none;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:5px;font-size:14px;font-family:var(--font);transition:color 0.15s;padding:4px 0}
+  .action-btn:hover{color:var(--text)}
+  .action-btn.liked{color:var(--pink)}
+  .action-btn.saved{color:var(--gold)}
+  .spacer{flex:1}
+  .likes-count{padding:0 16px;font-size:14px;font-weight:600}
+  .caption{padding:4px 16px 12px;font-size:14px;line-height:1.5}
+  .caption .cap-user{font-weight:600;margin-right:6px}
+  .comments-preview{padding:0 16px 10px;font-size:13px;color:var(--text3);cursor:pointer}
+  .add-comment{padding:10px 16px;display:flex;align-items:center;gap:10px;border-top:1px solid var(--border)}
+  .comment-input{background:none;border:none;color:var(--text);font-size:13px;flex:1;outline:none;font-family:var(--font)}
+  .comment-input::placeholder{color:var(--text3)}
+  .post-btn{background:none;border:none;color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font)}
+
+  /* Right panel */
+  .right-panel{padding:24px 20px;border-left:1px solid var(--border);position:sticky;top:0;height:100vh;overflow-y:auto}
+  .section-title{font-size:13px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:14px}
+  .suggested-user{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .suggested-info{flex:1}
+  .suggested-name{font-size:14px;font-weight:500}
+  .suggested-sub{font-size:12px;color:var(--text3)}
+  .follow-btn{font-size:12px;color:var(--accent);font-weight:600;cursor:pointer;background:none;border:none;font-family:var(--font)}
+  .follow-btn.following{color:var(--text3)}
+
+  /* Profile Modal */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.8);display:flex;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(4px)}
+  .modal{background:var(--surface);border-radius:20px;width:480px;max-height:85vh;overflow-y:auto;border:1px solid var(--border)}
+  .profile-header-bg{height:120px;background:linear-gradient(135deg,var(--accent2),var(--pink));position:relative}
+  .profile-avatar-wrap{position:absolute;bottom:-40px;left:24px}
+  .profile-info{padding:52px 24px 20px}
+  .profile-name{font-family:'Playfair Display',serif;font-size:22px;font-weight:700}
+  .profile-handle{font-size:14px;color:var(--text3);margin-top:2px}
+  .profile-bio{font-size:14px;color:var(--text2);margin:12px 0;line-height:1.5}
+  .profile-stats{display:flex;gap:28px;margin:16px 0}
+  .stat{text-align:center}
+  .stat-n{font-size:18px;font-weight:700}
+  .stat-l{font-size:12px;color:var(--text3)}
+  .follow-profile-btn{padding:10px 28px;border-radius:10px;border:none;font-size:14px;font-weight:600;cursor:pointer;font-family:var(--font);transition:all 0.2s}
+  .follow-profile-btn.follow{background:linear-gradient(135deg,var(--accent2),var(--pink));color:#fff}
+  .follow-profile-btn.unfollow{background:var(--surface2);color:var(--text2);border:1px solid var(--border)}
+  .profile-posts-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin-top:20px}
+  .grid-post{aspect-ratio:1;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer;overflow:hidden}
+
+  /* New Post Modal */
+  .new-post-modal{background:var(--surface);border-radius:20px;width:500px;border:1px solid var(--border);padding:24px}
+  .modal-title{font-size:18px;font-weight:600;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between}
+  .close-btn{background:none;border:none;color:var(--text3);font-size:22px;cursor:pointer;line-height:1}
+  .image-upload-area{height:200px;border:2px dashed var(--border);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:border-color 0.2s;margin-bottom:16px;background:var(--surface2);font-size:40px}
+  .image-upload-area:hover{border-color:var(--accent)}
+  .upload-hint{font-size:13px;color:var(--text3)}
+  .caption-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px;color:var(--text);font-family:var(--font);font-size:14px;resize:none;outline:none;margin-bottom:16px}
+  .caption-input::placeholder{color:var(--text3)}
+  .emoji-row{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+  .emoji-tag{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:4px 10px;font-size:13px;cursor:pointer;transition:border-color 0.2s}
+  .emoji-tag:hover{border-color:var(--accent)}
+  .share-btn{width:100%;padding:13px;background:linear-gradient(135deg,var(--accent2),var(--pink));border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:600;cursor:pointer;font-family:var(--font)}
+
+  /* Notifications */
+  .notif-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+  .notif-text{font-size:13px;line-height:1.4;flex:1}
+  .notif-text strong{color:var(--text)}
+  .notif-text span{color:var(--text3)}
+  .notif-icon{font-size:18px}
+
+  /* Search */
+  .search-bar{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin-bottom:20px}
+  .search-bar input{background:none;border:none;color:var(--text);font-family:var(--font);font-size:14px;flex:1;outline:none}
+  .search-bar input::placeholder{color:var(--text3)}
+
+  /* Explore Grid */
+  .explore-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+  .explore-item{aspect-ratio:1;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:32px;cursor:pointer;border-radius:4px;position:relative;overflow:hidden;transition:opacity 0.2s}
+  .explore-item:hover{opacity:0.75}
+  .explore-item.large{grid-column:span 2;grid-row:span 2;font-size:52px}
+
+  /* Tabs */
+  .tabs{display:flex;gap:4px;margin-bottom:20px;background:var(--surface2);padding:4px;border-radius:10px}
+  .tab{flex:1;padding:8px;text-align:center;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;color:var(--text3);transition:all 0.2s}
+  .tab.active{background:var(--surface3);color:var(--text)}
+
+  .heart-anim{position:absolute;pointer-events:none;font-size:72px;opacity:0;animation:heartPop 0.7s ease-out forwards}
+  @keyframes heartPop{0%{opacity:1;transform:scale(0)}50%{opacity:1;transform:scale(1.3)}100%{opacity:0;transform:scale(1.5)}}
+
+  .badge{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;background:var(--pink);border-radius:50%;font-size:10px;font-weight:700;color:#fff;margin-left:6px}
+
+  .dm-preview{display:flex;align-items:center;gap:10px;padding:10px 0;cursor:pointer;border-radius:10px;transition:background 0.2s}
+  .dm-preview:hover{background:var(--surface2)}
+  .dm-preview .dm-text{font-size:13px;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+  .dm-preview .dm-name{font-size:14px;font-weight:500}
+  .online-dot{width:10px;height:10px;background:#4ade80;border-radius:50%;border:2px solid var(--surface)}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script>
+const USERS = [
+  {id:1,name:'Aurora Kim',handle:'aurora.kim',avatar:'🌸',bio:'Digital artist & dreamer. Creating worlds one pixel at a time. ✨',posts:248,followers:12400,following:380,followed:false,emoji:'🌸'},
+  {id:2,name:'Leo Martínez',handle:'leomartz',avatar:'🦁',bio:'Travel photographer. Currently: Bali 🌴',posts:512,followers:34200,following:210,followed:true,emoji:'🦁'},
+  {id:3,name:'Nadia Osei',handle:'nadiaosei',avatar:'🌺',bio:'Chef & food storyteller. Recipes from the heart.',posts:156,followers:8900,following:445,followed:false,emoji:'🌺'},
+  {id:4,name:'Ryo Tanaka',handle:'ryotanaka',avatar:'🎋',bio:'Minimalist designer. Less is more.',posts:89,followers:5600,following:120,followed:false,emoji:'🎋'},
+  {id:5,name:'Mia Patel',handle:'mia.creates',avatar:'🦋',bio:'Illustrator & coffee addict ☕',posts:334,followers:22100,following:512,followed:true,emoji:'🦋'},
+  {id:6,name:'You',handle:'yourhandle',avatar:'😎',bio:'Just exploring Pixora!',posts:12,followers:142,following:88,followed:false,emoji:'😎'},
+];
+
+const POSTS = [
+  {id:1,userId:2,emoji:'🌅',caption:'Golden hour magic in the rice terraces of Ubud. Nothing compares to this silence.',likes:1847,liked:false,saved:false,time:'2h ago',bg:'linear-gradient(135deg,#f97316,#fbbf24,#f59e0b)',comments:[{user:'aurora.kim',text:'Absolutely stunning! 😍'},{user:'mia.creates',text:'Need to visit asap 🌴'}]},
+  {id:2,userId:3,emoji:'🍜',caption:'Homemade laksa with a secret spice blend passed down from my grandmother. Some recipes are soul food.',likes:923,liked:false,saved:false,time:'5h ago',bg:'linear-gradient(135deg,#dc2626,#f97316)',comments:[{user:'leomartz',text:'I can smell this from here!'},{user:'ryotanaka',text:'Recipe please!!'}]},
+  {id:3,userId:1,emoji:'🎨',caption:'New digital canvas exploring the tension between structure and flow. Which direction should I take this?',likes:2341,liked:true,saved:true,time:'8h ago',bg:'linear-gradient(135deg,#7c3aed,#c026d3,#db2777)',comments:[{user:'mia.creates',text:'The purple palette is giving everything 💜'},{user:'nadiaosei',text:'Love the energy!'}]},
+  {id:4,userId:5,emoji:'🦋',caption:'Character design WIP — she guards the moonlit forest. Ink + digital. Commission info in bio!',likes:4102,liked:false,saved:false,time:'1d ago',bg:'linear-gradient(135deg,#1e3a5f,#3b82f6,#06b6d4)',comments:[{user:'aurora.kim',text:'The detail is unreal 🔥'},{user:'ryotanaka',text:'Clean lines as always 👌'}]},
+];
+
+const STORIES = [
+  {userId:0,name:'Your story',emoji:'➕',add:true},
+  {userId:2,name:'leomartz',emoji:'🌅',seen:false},
+  {userId:3,name:'nadiaosei',emoji:'🍜',seen:false},
+  {userId:1,name:'aurora.kim',emoji:'🎨',seen:true},
+  {userId:5,name:'mia.creates',emoji:'🦋',seen:false},
+  {userId:4,name:'ryotanaka',emoji:'⚡',seen:true},
+];
+
+const EXPLORE_ITEMS = [
+  {emoji:'🏔️',large:true},{emoji:'🌊'},{emoji:'🌿'},
+  {emoji:'🦊'},{emoji:'🌃'},{emoji:'🎵'},
+  {emoji:'🌺'},{emoji:'🏙️'},{emoji:'🌙'},
+  {emoji:'🍃'},{emoji:'🦅'},{emoji:'🌸'},
+];
+
+const NOTIFS = [
+  {icon:'❤️',text:'<strong>leo.martz</strong> <span>liked your photo</span>',time:'2m'},
+  {icon:'💬',text:'<strong>aurora.kim</strong> <span>commented: "This is beautiful!"</span>',time:'12m'},
+  {icon:'👤',text:'<strong>mia.creates</strong> <span>started following you</span>',time:'1h'},
+  {icon:'🔁',text:'<strong>ryotanaka</strong> <span>mentioned you in a post</span>',time:'3h'},
+  {icon:'❤️',text:'<strong>nadiaosei</strong> <span>liked your comment</span>',time:'5h'},
+];
+
+let state = {
+  tab:'feed',
+  posts:[...POSTS],
+  users:[...USERS],
+  showProfile:null,
+  showNewPost:false,
+  commentDraft:{},
+  searchQuery:'',
+  notifCount:3,
+};
+
+function render(){
+  document.getElementById('app').innerHTML = layout();
+  attachHandlers();
+}
+
+function layout(){
+  return `
+  <aside class="sidebar">
+    <div class="logo">Pix<span>ora</span></div>
+    ${navItem('🏠','Feed','feed')}
+    ${navItem('🔍','Explore','explore')}
+    ${navItem('🔔','Notifications','notifications',state.notifCount)}
+    ${navItem('💌','Messages','messages')}
+    ${navItem('👤','Profile','profile')}
+    <button class="new-post-btn" onclick="openNewPost()">+ New Post</button>
+  </aside>
+  <main class="feed">
+    ${state.tab==='feed' ? feedView() : state.tab==='explore' ? exploreView() : state.tab==='notifications' ? notifView() : state.tab==='messages' ? messagesView() : myProfileView()}
+  </main>
+  <aside class="right-panel">
+    ${rightPanel()}
+  </aside>
+  ${state.showProfile ? profileModal(state.showProfile) : ''}
+  ${state.showNewPost ? newPostModal() : ''}
+  `;
+}
+
+function navItem(icon,label,tab,badge=0){
+  return `<div class="nav-item ${state.tab===tab?'active':''}" onclick="setTab('${tab}')">
+    <span class="nav-icon">${icon}</span>${label}${badge?`<span class="badge">${badge}</span>`:''}
+  </div>`;
+}
+
+function feedView(){
+  return `
+  <div class="stories">${STORIES.map(s=>storyEl(s)).join('')}</div>
+  ${state.posts.map(p=>postCard(p)).join('')}
+  `;
+}
+
+function storyEl(s){
+  if(s.add) return `<div class="story add-story"><div class="story-ring"><div class="story-avatar">${s.emoji}</div></div><span class="story-label">Your story</span></div>`;
+  return `<div class="story" onclick="showProfile(${s.userId})"><div class="story-ring ${s.seen?'seen':''}"><div class="story-avatar">${s.emoji}</div></div><span class="story-label">${s.name}</span></div>`;
+}
+
+function postCard(p){
+  const user = state.users.find(u=>u.id===p.userId);
+  const myFollow = user.followed;
+  return `
+  <div class="post" id="post-${p.id}">
+    <div class="post-header">
+      <div class="post-user" onclick="showProfile(${p.userId})">
+        <div class="avatar">${user.avatar}</div>
+        <div><div class="username">${user.name}</div><div class="post-time">${p.time}</div></div>
+      </div>
+      <span class="follow-sm" onclick="toggleFollow(${p.userId})">${myFollow?'Following':'Follow'}</span>
+    </div>
+    <div class="post-image" style="height:320px;background:${p.bg};position:relative" ondblclick="doubleLike(${p.id},event)">
+      <span style="font-size:80px">${p.emoji}</span>
+      <div class="post-gradient"></div>
+    </div>
+    <div class="post-actions">
+      <button class="action-btn ${p.liked?'liked':''}" onclick="toggleLike(${p.id})">
+        ${p.liked?'❤️':'🤍'} <span>${p.likes.toLocaleString()}</span>
+      </button>
+      <button class="action-btn" onclick="focusComment(${p.id})">💬 ${p.comments.length}</button>
+      <button class="action-btn">📤</button>
+      <div class="spacer"></div>
+      <button class="action-btn ${p.saved?'saved':''}" onclick="toggleSave(${p.id})">${p.saved?'🔖':'🏷️'}</button>
+    </div>
+    <div class="caption"><span class="cap-user">${user.handle}</span>${p.caption}</div>
+    ${p.comments.length?`<div class="comments-preview">View all ${p.comments.length} comments</div>`:''}
+    ${p.comments.slice(-1).map(c=>`<div style="padding:2px 16px 8px;font-size:13px;"><span style="font-weight:600">${c.user}</span> <span style="color:var(--text2)">${c.text}</span></div>`).join('')}
+    <div class="add-comment">
+      <div class="avatar sm">😎</div>
+      <input class="comment-input" id="cmt-${p.id}" placeholder="Add a comment..." />
+      <button class="post-btn" onclick="postComment(${p.id})">Post</button>
+    </div>
+  </div>`;
+}
+
+function exploreView(){
+  return `
+  <div class="search-bar">
+    <span>🔍</span>
+    <input placeholder="Search users, tags, places..." value="${state.searchQuery}" oninput="setSearch(this.value)" />
+  </div>
+  ${state.searchQuery ? searchResults() : `<div class="explore-grid">${EXPLORE_ITEMS.map((item,i)=>`<div class="explore-item ${item.large?'large':''}">${item.emoji}</div>`).join('')}</div>`}
+  `;
+}
+
+function searchResults(){
+  const q = state.searchQuery.toLowerCase();
+  const matched = state.users.filter(u=>u.name.toLowerCase().includes(q)||u.handle.toLowerCase().includes(q));
+  if(!matched.length) return `<div style="text-align:center;padding:40px;color:var(--text3)">No results for "${state.searchQuery}"</div>`;
+  return matched.map(u=>`
+  <div style="display:flex;align-items:center;gap:12px;padding:12px;background:var(--surface);border-radius:12px;margin-bottom:10px;cursor:pointer" onclick="showProfile(${u.id})">
+    <div class="avatar" style="width:50px;height:50px;font-size:22px">${u.avatar}</div>
+    <div><div style="font-weight:600">${u.name}</div><div style="font-size:13px;color:var(--text3)">@${u.handle} · ${u.followers>=1000?(u.followers/1000).toFixed(1)+'K':u.followers} followers</div></div>
+    <button class="follow-btn ${u.followed?'following':''}" style="margin-left:auto" onclick="event.stopPropagation();toggleFollow(${u.id})">${u.followed?'Following':'Follow'}</button>
+  </div>`).join('');
+}
+
+function notifView(){
+  return `
+  <div style="font-size:20px;font-weight:600;margin-bottom:20px">Notifications</div>
+  ${NOTIFS.map(n=>`<div class="notif-item"><span class="notif-icon">${n.icon}</span><div class="notif-text">${n.text}</div><span style="font-size:12px;color:var(--text3)">${n.time}</span></div>`).join('')}
+  `;
+}
+
+function messagesView(){
+  const convos = state.users.filter(u=>u.id!==6).slice(0,4);
+  return `
+  <div style="font-size:20px;font-weight:600;margin-bottom:16px">Messages</div>
+  <div class="search-bar" style="margin-bottom:16px"><span>🔍</span><input placeholder="Search messages..."/></div>
+  ${convos.map((u,i)=>`
+  <div class="dm-preview">
+    <div style="position:relative">
+      <div class="avatar">${u.avatar}</div>
+      ${i<2?`<div class="online-dot" style="position:absolute;bottom:0;right:0"></div>`:''}
+    </div>
+    <div style="flex:1;overflow:hidden">
+      <div class="dm-name">${u.name}</div>
+      <div class="dm-text">Tap to start a conversation</div>
+    </div>
+    <span style="font-size:11px;color:var(--text3)">${['2m','15m','1h','3h'][i]}</span>
+  </div>`).join('')}
+  `;
+}
+
+function myProfileView(){
+  const me = state.users.find(u=>u.id===6);
+  const myPosts = state.posts.filter(p=>p.userId===6);
+  return `
+  <div style="padding:20px 0">
+    <div style="display:flex;align-items:flex-end;gap:20px;margin-bottom:20px">
+      <div class="avatar lg">${me.avatar}</div>
+      <div style="flex:1">
+        <div style="font-family:'Playfair Display',serif;font-size:24px;font-weight:700">${me.name}</div>
+        <div style="color:var(--text3);font-size:14px">@${me.handle}</div>
+      </div>
+      <button class="follow-profile-btn unfollow" onclick="openNewPost()">Edit Profile</button>
+    </div>
+    <div class="profile-bio">${me.bio}</div>
+    <div class="profile-stats">
+      <div class="stat"><div class="stat-n">${me.posts}</div><div class="stat-l">posts</div></div>
+      <div class="stat"><div class="stat-n">${me.followers}</div><div class="stat-l">followers</div></div>
+      <div class="stat"><div class="stat-n">${me.following}</div><div class="stat-l">following</div></div>
+    </div>
+    <div class="tabs">
+      <div class="tab active">Posts</div>
+      <div class="tab">Saved</div>
+      <div class="tab">Tagged</div>
+    </div>
+    ${myPosts.length ? `<div class="profile-posts-grid">${myPosts.map(p=>`<div class="grid-post">${p.emoji}</div>`).join('')}</div>` : `<div style="text-align:center;padding:48px;color:var(--text3)">Share your first post!<br><br><button class="new-post-btn" style="width:auto;padding:12px 24px" onclick="openNewPost()">+ Create Post</button></div>`}
+  </div>`;
+}
+
+function rightPanel(){
+  const suggested = state.users.filter(u=>!u.followed&&u.id!==6).slice(0,4);
+  return `
+  <div style="margin-bottom:28px">
+    <div class="section-title">Who to follow</div>
+    ${suggested.map(u=>`
+    <div class="suggested-user">
+      <div class="avatar" onclick="showProfile(${u.id})" style="cursor:pointer">${u.avatar}</div>
+      <div class="suggested-info">
+        <div class="suggested-name" onclick="showProfile(${u.id})" style="cursor:pointer">${u.name}</div>
+        <div class="suggested-sub">${(u.followers/1000).toFixed(1)}K followers</div>
+      </div>
+      <button class="follow-btn ${u.followed?'following':''}" onclick="toggleFollow(${u.id})">${u.followed?'Following':'Follow'}</button>
+    </div>`).join('')}
+  </div>
+  <div>
+    <div class="section-title">Trending Tags</div>
+    ${['#DigitalArt','#TravelDiaries','#FoodPhotography','#MinimalDesign','#GoldenHour'].map(tag=>`
+    <div style="padding:8px 0;font-size:14px;color:var(--accent);cursor:pointer">${tag} <span style="font-size:12px;color:var(--text3)">1.2K posts</span></div>`).join('')}
+  </div>`;
+}
+
+function profileModal(userId){
+  const u = state.users.find(x=>x.id===userId);
+  if(!u) return '';
+  const userPosts = state.posts.filter(p=>p.userId===userId);
+  const emojis = ['🌅','🎨','🍜','🌿','✨','🦋','🌊','🏔️','🎵','🌸','🦊','⚡'];
+  return `
+  <div class="modal-overlay" onclick="closeProfile(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="profile-header-bg"></div>
+      <div class="profile-avatar-wrap"><div class="avatar lg" style="border:3px solid var(--surface)">${u.avatar}</div></div>
+      <div class="profile-info">
+        <div style="text-align:right"><button class="close-btn" onclick="closeProfileModal()">✕</button></div>
+        <div class="profile-name">${u.name}</div>
+        <div class="profile-handle">@${u.handle}</div>
+        <div class="profile-bio">${u.bio}</div>
+        <div class="profile-stats">
+          <div class="stat"><div class="stat-n">${u.posts}</div><div class="stat-l">posts</div></div>
+          <div class="stat"><div class="stat-n">${u.followers>=1000?(u.followers/1000).toFixed(1)+'K':u.followers}</div><div class="stat-l">followers</div></div>
+          <div class="stat"><div class="stat-n">${u.following}</div><div class="stat-l">following</div></div>
+        </div>
+        <div style="display:flex;gap:10px">
+          <button class="follow-profile-btn ${u.followed?'unfollow':'follow'}" onclick="toggleFollow(${u.id})">${u.followed?'Following':'Follow'}</button>
+          <button class="follow-profile-btn unfollow">Message</button>
+        </div>
+      </div>
+      <div class="profile-posts-grid">
+        ${(userPosts.length ? userPosts : emojis.slice(0,6).map((e,i)=>({emoji:e,id:'x'+i}))).map(p=>`<div class="grid-post">${p.emoji}</div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function newPostModal(){
+  return `
+  <div class="modal-overlay" onclick="closeNewPost(event)">
+    <div class="new-post-modal" onclick="event.stopPropagation()">
+      <div class="modal-title">Create Post <button class="close-btn" onclick="closeNewPostModal()">✕</button></div>
+      <div class="image-upload-area">
+        <span>📷</span>
+        <div class="upload-hint">Click to upload a photo</div>
+      </div>
+      <textarea class="caption-input" rows="3" placeholder="Write a caption..." id="new-caption"></textarea>
+      <div class="emoji-row">
+        ${['😊','🔥','✨','💜','🌊','🌸','🎨','🌅'].map(e=>`<span class="emoji-tag" onclick="addEmoji('${e}')">${e}</span>`).join('')}
+      </div>
+      <button class="share-btn" onclick="submitPost()">Share Post</button>
+    </div>
+  </div>`;
+}
+
+// Handlers
+function attachHandlers(){}
+
+function setTab(t){
+  state.tab=t;
+  if(t==='notifications') state.notifCount=0;
+  state.showProfile=null;
+  state.showNewPost=false;
+  render();
+}
+
+function toggleLike(postId){
+  const p = state.posts.find(x=>x.id===postId);
+  p.liked=!p.liked;
+  p.likes+=p.liked?1:-1;
+  render();
+  setTimeout(()=>{
+    const el = document.getElementById('post-'+postId);
+    if(el) el.scrollIntoView({behavior:'smooth',block:'nearest'});
+  },50);
+}
+
+function doubleLike(postId,e){
+  const p = state.posts.find(x=>x.id===postId);
+  if(!p.liked){p.liked=true;p.likes++;}
+  const heart = document.createElement('div');
+  heart.className='heart-anim';
+  heart.textContent='❤️';
+  heart.style.left=(e.offsetX-36)+'px';
+  heart.style.top=(e.offsetY-36)+'px';
+  e.currentTarget.appendChild(heart);
+  setTimeout(()=>heart.remove(),700);
+  render();
+}
+
+function toggleSave(postId){
+  const p = state.posts.find(x=>x.id===postId);
+  p.saved=!p.saved;
+  render();
+}
+
+function toggleFollow(userId){
+  const u = state.users.find(x=>x.id===userId);
+  u.followed=!u.followed;
+  u.followers+=u.followed?1:-1;
+  render();
+}
+
+function showProfile(userId){
+  state.showProfile=userId;
+  render();
+}
+
+function closeProfile(e){
+  if(e.target.classList.contains('modal-overlay')){
+    state.showProfile=null;render();
+  }
+}
+
+function closeProfileModal(){
+  state.showProfile=null;render();
+}
+
+function openNewPost(){
+  state.showNewPost=true;render();
+}
+
+function closeNewPost(e){
+  if(e.target.classList.contains('modal-overlay')){
+    state.showNewPost=false;render();
+  }
+}
+
+function closeNewPostModal(){
+  state.showNewPost=false;render();
+}
+
+function addEmoji(e){
+  const el = document.getElementById('new-caption');
+  if(el) el.value+=e;
+}
+
+function submitPost(){
+  const cap = document.getElementById('new-caption');
+  const emojis=['🌟','🎭','🌈','🔮','🌌','🎪'];
+  const newPost={
+    id:Date.now(),userId:6,
+    emoji:emojis[Math.floor(Math.random()*emojis.length)],
+    caption:cap?cap.value||'My new post!':'My new post!',
+    likes:0,liked:false,saved:false,time:'Just now',
+    bg:`linear-gradient(135deg,#${Math.floor(Math.random()*0xffffff).toString(16).padStart(6,'0')},#${Math.floor(Math.random()*0xffffff).toString(16).padStart(6,'0')})`,
+    comments:[]
+  };
+  state.posts.unshift(newPost);
+  state.users.find(u=>u.id===6).posts++;
+  state.showNewPost=false;
+  state.tab='feed';
+  render();
+}
+
+function postComment(postId){
+  const input = document.getElementById('cmt-'+postId);
+  if(!input||!input.value.trim()) return;
+  const p = state.posts.find(x=>x.id===postId);
+  p.comments.push({user:'yourhandle',text:input.value.trim()});
+  render();
+}
+
+function focusComment(postId){
+  setTimeout(()=>{
+    const el = document.getElementById('cmt-'+postId);
+    if(el) el.focus();
+  },50);
+}
+
+function setSearch(q){
+  state.searchQuery=q;
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
